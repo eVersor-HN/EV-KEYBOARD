@@ -1,0 +1,21 @@
+# Changelog
+
+## 0.1.0 — 2026-12-22
+
+### Added
+- Keyboard layouts German QWERTZ (with or without umlaut keys) and English QWERTY, symbol pages, number and phone pads.
+- Word suggestions and autocorrect from offline word lists: 205 820 German and 159 295 English words.
+- Autocorrect only for about one wrong key; DELETE right after a correction restores the typed word.
+- Swipe typing with live preview of the recognised word.
+- Next-word suggestions after a space, from the user's own word pairs and frequent words.
+- Learning: a new word is suggested after two uses; tapping the typed word saves it at once; long press removes a learned word.
+- MY WORDS in settings: view, add and remove words per language.
+- Text shortcuts: a typed shortcut offers its full text in the suggestion bar.
+- Emoji suggestions while typing (German, English) and an emoji page with recently used emoji.
+- Suggestion list with up to 40 entries.
+- Tap at the end of a written word to see suggestions for it and replace it.
+- Clipboard history (30 entries, one hour in memory, pinned entries stored) and a one-tap paste suggestion for text copied in the last 3 minutes.
+- Cursor control by dragging on the space bar, word delete by swiping left from DELETE, long-press alternatives, caps lock by double tap.
+- One-hand mode, keyboard height 70–140 % (settings or SIZE in the toolbar), number row, landscape layout.
+- Dark and light theme, vibration in four levels, key sound, key preview.
+- No suggestions, learning or autocorrect in password, e-mail and web address fields; no autocorrect in single-line fields that do not request it.
