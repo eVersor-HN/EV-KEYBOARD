@@ -11,6 +11,10 @@
 ### Changed
 - HIDE left the toolbar for MIC; the back gesture or Android's arrow below the keyboard hides it.
 
+### Fixed
+- Setup step 2: Android's input method list now shows the entries as EV-KEYBOARD Deutsch and EV-KEYBOARD English, both enabled whatever the system language. Before, some lists showed only a language name and the German entry was missing on English systems, so another keyboard was easily picked.
+- Toolbar labels shrink to fit on narrower screens.
+
 ## 0.2.0 — 2026-12-23
 
 ### Added

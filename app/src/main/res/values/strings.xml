@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">EV-KEYBOARD</string>
-    <string name="subtype_de">Deutsch (QWERTZ)</string>
-    <string name="subtype_en">English (QWERTY)</string>
+    <string name="subtype_de">EV-KEYBOARD Deutsch</string>
+    <string name="subtype_en">EV-KEYBOARD English</string>
 </resources>

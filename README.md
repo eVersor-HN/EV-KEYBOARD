@@ -12,7 +12,7 @@ Version 0.2.0 · Android 8.0+ · GPL-3.0 · active
 
 1. Download `EV-KEYBOARD-0.2.0.apk` and install it. Installation from the browser must be allowed once.
 2. Open EV-KEYBOARD. Tap 1 ENABLE EV-KEYBOARD, switch EV-KEYBOARD on with the switch on the right and confirm both notes with OK.
-3. Tap 2 SELECT AS INPUT METHOD and pick EV-KEYBOARD.
+3. Tap 2 SELECT AS INPUT METHOD and pick EV-KEYBOARD (entries EV-KEYBOARD Deutsch or EV-KEYBOARD English; both switch languages with LANG).
 4. Updating: install the new APK over the old one. Learned words and settings are kept.
 
 ## Verify

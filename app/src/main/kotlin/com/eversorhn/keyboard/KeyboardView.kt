@@ -559,6 +559,9 @@ class KeyboardView(context: Context, private val prefs: Prefs, private val fonts
             text.typeface = fonts.mono
             text.textSize = 11 * sp
             text.letterSpacing = 0.12f
+            // Narrow screens: shrink all labels together until the longest fits its slot.
+            val longest = toolbar.maxOf { text.measureText(it.second) }
+            if (longest > w - 8 * dp) text.textSize *= (w - 8 * dp) / longest
             for ((i, t) in toolbar.withIndex()) {
                 text.color = if (t.first in activeTools) pal.accent else pal.muted
                 c.drawText(t.second, i * w + w / 2, h / 2 + text.textSize * 0.35f, text)

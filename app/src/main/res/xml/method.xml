@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Labels carry the keyboard's name: some input method pickers show only the subtype label.
+     overridesImplicitlyEnabledSubtype keeps both enabled whatever the system language is
+     (otherwise the German one was missing on English systems and users picked another keyboard).
+     The keyboard switches German/English itself as well (LANG key, both at once). -->
 <input-method xmlns:android="http://schemas.android.com/apk/res/android"
     android:settingsActivity="com.eversorhn.keyboard.settings.SettingsActivity"
     android:supportsSwitchingToNextInputMethod="true">
@@ -6,10 +10,14 @@
         android:label="@string/subtype_de"
         android:imeSubtypeLocale="de_DE"
         android:languageTag="de-DE"
-        android:imeSubtypeMode="keyboard" />
+        android:imeSubtypeMode="keyboard"
+        android:isAsciiCapable="true"
+        android:overridesImplicitlyEnabledSubtype="true" />
     <subtype
         android:label="@string/subtype_en"
         android:imeSubtypeLocale="en_US"
         android:languageTag="en-US"
-        android:imeSubtypeMode="keyboard" />
+        android:imeSubtypeMode="keyboard"
+        android:isAsciiCapable="true"
+        android:overridesImplicitlyEnabledSubtype="true" />
 </input-method>
