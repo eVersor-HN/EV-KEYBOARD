@@ -193,19 +193,76 @@ class EmojiPanel(context: Context, prefs: Prefs, fonts: Fonts, groups: List<Pair
                 c.drawText(e, cx, cy + text.textSize * 0.35f, text)
             }
         }
+        drawTones(c)
     }
 
-    override fun onContentTap(x: Float, y: Float) {
+    /** Emoji at a content position, with the centre of its cell. */
+    private fun emojiAt(x: Float, y: Float): Triple<String, Float, Float>? {
         contentLength
         val s = sectionTop.indexOfLast { it <= y }
-        if (s < 0) return
+        if (s < 0) return null
         val local = y - sectionTop[s] - headerH
-        if (local < 0) return
-        val i = (local / cell).toInt() * columns + (x / cell).toInt()
-        sections[s].second.getOrNull(i)?.let { onEmoji(it) }
+        if (local < 0) return null
+        val row = (local / cell).toInt()
+        val col = (x / cell).toInt().coerceIn(0, columns - 1)
+        val e = sections[s].second.getOrNull(row * columns + col) ?: return null
+        return Triple(e, col * cell + cell / 2, sectionTop[s] + headerH + row * cell + cell / 2)
+    }
+
+    // Skin tones: long press shows the base emoji and its five variants above it.
+    private var toneOptions: List<String> = emptyList()
+    private val toneRect = android.graphics.RectF()
+
+    override fun onContentTap(x: Float, y: Float) {
+        if (toneOptions.isNotEmpty()) {
+            if (toneRect.contains(x, y)) {
+                val i = ((x - toneRect.left) / (toneRect.width() / toneOptions.size)).toInt().coerceIn(0, toneOptions.lastIndex)
+                onEmoji(toneOptions[i])
+            }
+            toneOptions = emptyList(); invalidate(); return
+        }
+        emojiAt(x, y)?.let { onEmoji(it.first) }
+    }
+
+    override fun onContentLongPress(x: Float, y: Float) {
+        val (e, cx, cy) = emojiAt(x, y) ?: return
+        val tones = TONES[e.replace("\uFE0F", "")] ?: return
+        toneOptions = listOf(e) + tones
+        val w = cell * toneOptions.size
+        val left = (cx - w / 2).coerceIn(0f, width - w)
+        val top = (cy - cell * 1.5f).coerceAtLeast(scrollPos)
+        toneRect.set(left, top, left + w, top + cell)
+        performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+        invalidate()
+    }
+
+    private fun drawTones(c: Canvas) {
+        if (toneOptions.isEmpty()) return
+        fill.color = palette.surface
+        c.drawRect(toneRect, fill)
+        stroke.color = palette.accent
+        c.drawRect(toneRect, stroke)
+        text.typeface = null
+        text.textSize = 26 * sp
+        val w = toneRect.width() / toneOptions.size
+        for ((i, e) in toneOptions.withIndex()) c.drawText(e, toneRect.left + i * w + w / 2, toneRect.centerY() + text.textSize * 0.35f, text)
     }
 
     companion object {
+        /** Base emoji (without FE0F) → its five skin-tone variants; filled by [loadTones]. */
+        var TONES: Map<String, List<String>> = emptyMap()
+
+        fun loadTones(context: Context) {
+            if (TONES.isNotEmpty()) return
+            val m = HashMap<String, List<String>>()
+            runCatching {
+                context.assets.open("emoji_tones.txt").bufferedReader().useLines { lines ->
+                    for (l in lines) { val p = l.split(' '); if (p.size == 6) m[p[0]] = p.drop(1) }
+                }
+            }
+            TONES = m
+        }
+
         fun loadGroups(context: Context): List<Pair<String, List<String>>> {
             val out = ArrayList<Pair<String, List<String>>>()
             context.assets.open("emoji.txt").bufferedReader().useLines { lines ->

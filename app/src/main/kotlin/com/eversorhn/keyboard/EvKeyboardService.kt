@@ -738,7 +738,7 @@ class EvKeyboardService : InputMethodService(), KeyboardView.Listener {
         autoPick = null
         shownFor = ""
         kv.setSuggestions(emptyList(), -1)
-        kv.toolbar = listOf("clip" to "CLIP", "emoji" to "EMOJI", "edit" to "EDIT", "resize" to "SIZE", "one_hand" to "1-HAND", "settings" to "SETTINGS", "hide" to "HIDE")
+        kv.toolbar = listOf("clip" to "CLIP", "emoji" to "EMOJI", "edit" to "EDIT", "mic" to "MIC", "resize" to "SIZE", "one_hand" to "1-HAND", "settings" to "SETTINGS")
         kv.activeTools = buildSet { if (prefs.oneHand != 0) add("one_hand"); if (kv.resizeMode) add("resize") }
     }
 
@@ -836,12 +836,28 @@ class EvKeyboardService : InputMethodService(), KeyboardView.Listener {
             "resize" -> { closePanel(); kv.resizeMode = true; showToolbar() }
             "resize_done" -> showToolbar()
             "show_tools" -> showToolbar()
+            "mic" -> switchToVoice()
             "edit" -> openPanel(EditPanel(this, prefs, fonts).also { p -> p.onAction = { a -> editAction(p, a) } })
             "more" -> openMore()
         }
     }
 
-    private val emojiGroups by lazy { EmojiPanel.loadGroups(this) }
+    /**
+     * MIC: hands over to the installed voice input (e.g. Google Voice Typing). EV-KEYBOARD itself
+     * has no microphone or internet access; Android switches back via the voice keyboard's own key.
+     */
+    private fun switchToVoice() {
+        val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+        val voice = imm.enabledInputMethodList.firstOrNull { info ->
+            info.packageName != packageName && (0 until info.subtypeCount).any { info.getSubtypeAt(it).mode == "voice" }
+        }
+        if (voice == null) { kv.flash("NO VOICE INPUT ENABLED  SEE ANDROID KEYBOARD SETTINGS"); return }
+        finishWord(correct = false)
+        if (android.os.Build.VERSION.SDK_INT >= 28) switchInputMethod(voice.id)
+        else @Suppress("DEPRECATION") imm.setInputMethod(window.window!!.attributes.token, voice.id)
+    }
+
+    private val emojiGroups by lazy { EmojiPanel.loadTones(this); EmojiPanel.loadGroups(this) }
 
     /** EDIT panel actions. With SELECT on, the arrows and line keys extend the selection. */
     private fun editAction(p: EditPanel, action: String) {

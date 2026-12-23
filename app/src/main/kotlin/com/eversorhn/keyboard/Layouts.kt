@@ -67,7 +67,7 @@ object Layouts {
             when (field) {
                 1 -> add(Key("@", '@'.code, popup = listOf(",", "_", "-", "+")))
                 2 -> add(Key("/", '/'.code, popup = listOf(",", ":", "-", "_", "?", "=")))
-                else -> add(Key(",", ','.code, popup = listOf("'", "\"", ";", ":", "!", "?")))
+                else -> add(Key(",", ','.code, popup = listOf("'", "\"", "„", "“", ";", ":", "!", "?")))
             }
             add(Key("SPACE", Code.SPACE, width = if (showLanguageKey) 4f else 5f))
             add(Key(".", '.'.code, popup = listOf("…", "-", "@", "#", "/", "&", "%")))
@@ -85,7 +85,7 @@ object Layouts {
         val rows = if (page == 1) listOf(
             "1234567890".map { Key(it.toString(), it.code) },
             "@#€_&-+()/".map { Key(it.toString(), it.code, popup = SYMBOL_POPUPS[it]?.map { c -> c.toString() } ?: emptyList()) },
-            listOf(Key("=\\<", Code.SYMBOLS2, width = 1.5f)) + "*\"':;!?".map { Key(it.toString(), it.code) } + Key("DEL", Code.DELETE, width = 1.5f),
+            listOf(Key("=\\<", Code.SYMBOLS2, width = 1.5f)) + "*\"':;!?".map { Key(it.toString(), it.code, popup = SYMBOL_POPUPS[it]?.map { c -> c.toString() } ?: emptyList()) } + Key("DEL", Code.DELETE, width = 1.5f),
         ) else listOf(
             "~`|•√π÷×¶∆".map { Key(it.toString(), it.code) },
             "£¥$¢^°={}\\".map { Key(it.toString(), it.code) },
@@ -117,6 +117,6 @@ object Layouts {
     }
 
     private val SYMBOL_POPUPS = mapOf(
-        '€' to "$£¥¢₿", '-' to "–—·", '(' to "[{<", ')' to "]}>", '&' to "§", '#' to "№", '/' to "\\|",
+        '€' to "$£¥¢₿", '-' to "–—·", '"' to "„“”«»", '\'' to "‚‘’‹›", '!' to "¡", '?' to "¿", '(' to "[{<", ')' to "]}>", '&' to "§", '#' to "№", '/' to "\\|",
     )
 }

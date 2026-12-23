@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 — 2026-12-23
+
+### Added
+- MIC in the toolbar switches to the installed voice input (for example Google Voice Typing); its back key returns to EV-KEYBOARD.
+- Skin tones: long press an emoji on the emoji page to pick one of five variants.
+- German and other quotation marks on long press: „ “ ” « » and ‚ ‘ ’ ‹ ›, also on the comma key; ¡ and ¿ on ! and ?.
+- A small dot marks keys that offer more characters on long press.
+
+### Changed
+- HIDE left the toolbar for MIC; the back gesture or Android's arrow below the keyboard hides it.
+
 ## 0.2.0 — 2026-12-23
 
 ### Added

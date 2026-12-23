@@ -35,7 +35,7 @@ The hash must match. Reference: release notes and SHA256SUMS.txt.
 - German QWERTZ (umlaut keys optional) and English QWERTY; switch the layout with LANG or Android's input method list.
 - German and English at once: suggestions, autocorrect and swipe typing use both languages; a word of either language is never corrected.
 - Symbol pages, number pad and phone pad depending on the field. E-mail fields get an @ key, web address fields a / key.
-- Long press for alternatives (é, ß, €, digits). Caps lock by double tap on SHIFT.
+- Long press for alternatives (é, ß, €, digits, „ “ ‚ ‘ « »); a small dot marks such keys. Caps lock by double tap on SHIFT.
 - Auto capitalisation, double space types a period, punctuation moves in front of an automatic space.
 - Drag on the space bar to move the cursor; swipe left from DELETE to delete a word; hold DELETE to repeat.
 
@@ -67,7 +67,10 @@ The hash must match. Reference: release notes and SHA256SUMS.txt.
 ### Clipboard and emoji
 - Clipboard history with the last 30 copies; long press pins an entry.
 - Text copied in the last 3 minutes is offered in the bar for one-tap pasting.
-- Emoji page by category with recently used emoji.
+- Emoji page by category with recently used emoji; long press for five skin tones.
+
+### Voice input
+- MIC in the toolbar hands over to the installed voice input (for example Google Voice Typing). EV-KEYBOARD itself has no microphone or network access.
 
 ### Layout and look
 - Keyboard height 70–140 %, in settings or by dragging (SIZE in the toolbar). Number row, one-hand mode left or right.
@@ -94,7 +97,7 @@ The hash must match. Reference: release notes and SHA256SUMS.txt.
 - Languages: German and English only.
 - Swipe typing works on letters only, not on symbols or digits.
 - Next-word suggestions start with frequent words and improve only from the user's own writing; there is no built-in language model.
-- No voice input, no handwriting, no cloud backup; backups are files the user moves.
+- No own voice recognition (MIC uses another installed voice input), no handwriting, no cloud backup; backups are files the user moves.
 - Emoji the system font cannot draw are hidden.
 - Clipboard history records copies only while the keyboard runs; a copy made while it is stopped is picked up the next time a field opens.
 - Autofill chips appear only for apps that ask Android's autofill service; browsers that fill logins themselves show their own menu.

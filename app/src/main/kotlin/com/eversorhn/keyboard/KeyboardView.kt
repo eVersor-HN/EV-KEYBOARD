@@ -615,6 +615,10 @@ class KeyboardView(context: Context, private val prefs: Prefs, private val fonts
             text.textSize = 9 * sp
             text.color = pal.muted
             c.drawText(k.hint, b.rect.right - 7 * dp, b.rect.top + 11 * dp, text)
+        } else if (k.popup.isNotEmpty() && !special) {
+            // More characters on long press: a small dot in the corner.
+            fill.color = pal.muted
+            c.drawRect(b.rect.right - 7 * dp, b.rect.top + 5 * dp, b.rect.right - 5 * dp, b.rect.top + 7 * dp, fill)
         }
     }
 
