@@ -14,8 +14,8 @@ android {
         applicationId = "com.eversorhn.keyboard"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.2.0"
     }
 
     // Release signing: reads ../keys/keystore.properties (outside the repo, never committed).
@@ -62,6 +62,8 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-compose:1.9.3")
+    // Styles for inline autofill chips (passwords from the user's password manager, Android 11+).
+    implementation("androidx.autofill:autofill:1.1.0")
 
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)

@@ -290,3 +290,54 @@ class SuggestionPanel(context: Context, prefs: Prefs, fonts: Fonts, private val 
         words.getOrNull(i)?.let { onPick(it) }
     }
 }
+
+/**
+ * Text editing: arrows, line start/end, SELECT (arrows then extend the selection), select all,
+ * copy, cut, paste, undo. [onAction] gets the action id.
+ */
+@SuppressLint("ViewConstructor")
+class EditPanel(context: Context, prefs: Prefs, fonts: Fonts) : ScrollPanel(context, prefs, fonts) {
+    var onAction: (String) -> Unit = {}
+    var selecting = false
+        set(v) { field = v; invalidate() }
+
+    private val cells = listOf(
+        listOf("home" to "|◀", "up" to "▲", "end" to "▶|", "copy" to "COPY"),
+        listOf("left" to "◀", "select" to "SELECT", "right" to "▶", "cut" to "CUT"),
+        listOf("all" to "ALL", "down" to "▼", "undo" to "UNDO", "paste" to "PASTE"),
+    )
+
+    override val contentLength get() = contentHeight
+    override val bar = listOf("abc" to "ABC", "del" to "DEL")
+
+    private fun cellRect(r: Int, c: Int): android.graphics.RectF {
+        val w = width / 4f
+        val h = contentHeight / 3f
+        val g = 4 * dp
+        return android.graphics.RectF(c * w + g / 2, r * h + g / 2, (c + 1) * w - g / 2, (r + 1) * h - g / 2)
+    }
+
+    override fun drawContent(c: Canvas) {
+        for ((r, row) in cells.withIndex()) for ((col, cell) in row.withIndex()) {
+            val rect = cellRect(r, col)
+            val active = cell.first == "select" && selecting
+            fill.color = if (active) palette.accent else palette.surface
+            c.drawRect(rect, fill)
+            stroke.color = palette.line
+            c.drawRect(rect, stroke)
+            val word = cell.second.length > 2
+            text.typeface = if (word) fonts.mono else fonts.sans
+            text.textSize = if (word) 11 * sp else 20 * sp
+            text.letterSpacing = if (word) 0.12f else 0f
+            text.color = if (active) palette.onAccent else if (word) palette.muted else palette.text
+            c.drawText(cell.second, rect.centerX(), rect.centerY() + text.textSize * 0.35f, text)
+            text.letterSpacing = 0f
+        }
+    }
+
+    override fun onContentTap(x: Float, y: Float) {
+        val r = (y / (contentHeight / 3f)).toInt().coerceIn(0, 2)
+        val col = (x / (width / 4f)).toInt().coerceIn(0, 3)
+        onAction(cells[r][col].first)
+    }
+}

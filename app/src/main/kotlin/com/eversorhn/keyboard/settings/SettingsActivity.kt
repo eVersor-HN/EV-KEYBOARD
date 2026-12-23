@@ -177,6 +177,10 @@ private fun SettingsScreen(prefs: Prefs) {
             }
         }
         Note("SWITCH WITH THE LANG KEY. LONG PRESS LANG: OTHER INPUT METHODS.", c)
+        if (prefs.languages.size > 1) {
+            Toggle("TYPE IN BOTH LANGUAGES", prefs.bilingual, c) { prefs.bilingual = it; bump() }
+            Note("SUGGESTIONS, AUTOCORRECT AND SWIPE TYPING USE GERMAN AND ENGLISH TOGETHER; A WORD OF EITHER LANGUAGE IS NEVER CORRECTED. LANG STILL SWITCHES THE KEY LAYOUT.", c)
+        }
 
         Section("TYPING", c)
         Toggle("WORD SUGGESTIONS", prefs.suggestions, c) { prefs.suggestions = it; bump() }
@@ -185,6 +189,10 @@ private fun SettingsScreen(prefs: Prefs) {
         Toggle("SWIPE TYPING", prefs.swipeTyping, c) { prefs.swipeTyping = it; bump() }
         Toggle("LEARN NEW WORDS", prefs.learnWords, c) { prefs.learnWords = it; bump() }
         Toggle("EMOJI SUGGESTIONS", prefs.emojiSuggestions, c) { prefs.emojiSuggestions = it; bump() }
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            Toggle("PASSWORDS AND AUTOFILL IN THE BAR", prefs.inlineAutofill, c) { prefs.inlineAutofill = it; bump() }
+            Note("YOUR PASSWORD MANAGER (E.G. GOOGLE, BITWARDEN) OFFERS LOGINS AS CHIPS IN THE BAR. ANDROID DRAWS THEM; THE KEYBOARD NEVER SEES THEIR CONTENT.", c)
+        }
         Toggle("AUTO CAPITALISATION", prefs.autoCapitalize, c) { prefs.autoCapitalize = it; bump() }
         Toggle("DOUBLE SPACE TYPES PERIOD", prefs.doubleSpacePeriod, c) { prefs.doubleSpacePeriod = it; bump() }
         Toggle("SPACE BAR MOVES CURSOR", prefs.spaceCursor, c) { prefs.spaceCursor = it; bump() }
@@ -218,6 +226,8 @@ private fun SettingsScreen(prefs: Prefs) {
         Action("DELETE PINNED ENTRIES", c) { activity.clearPinned(prefs); bump() }
 
         MyWords(activity, prefs, c) { bump() }
+
+        BackupSection(activity, c) { bump() }
 
         Section("LEARNED WORDS", c)
         Note("WORDS YOU WRITE TWICE ARE LEARNED AUTOMATICALLY. TAP A WORD IN QUOTES IN THE BAR TO SAVE IT AT ONCE. LONG PRESS A LEARNED SUGGESTION TO REMOVE IT. ALSO LEARNED: WHICH WORD YOU USUALLY WRITE NEXT. TAP AT THE END OF A WRITTEN WORD TO SEE SUGGESTIONS FOR IT AND SWAP IT.", c)
@@ -340,3 +350,39 @@ private fun SettingsScreen(prefs: Prefs) {
     }
     Box(Modifier.fillMaxWidth().height(1.dp).background(c.line))
 }
+
+/** BACKUP: export and import of learned words, MY WORDS, word pairs and shortcuts. */
+@Composable private fun BackupSection(activity: SettingsActivity, c: Colors, changed: () -> Unit) {
+    var status by remember { mutableStateOf("") }
+    val exportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        status = runCatching {
+            val (json, words) = com.eversorhn.keyboard.engine.Backup.export(activity)
+            activity.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(json.toByteArray()) }
+            "✓ EXPORTED  " + plural(words, "WORD")
+        }.getOrElse { "! EXPORT FAILED" }
+    }
+    val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        status = runCatching {
+            val text = activity.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
+            val r = com.eversorhn.keyboard.engine.Backup.import(activity, text)
+            if (r == null) "! NOT AN EV-KEYBOARD BACKUP" else "✓ IMPORTED  " + plural(r.first, "WORD") + ", " + plural(r.second, "SHORTCUT")
+        }.getOrElse { "! IMPORT FAILED" }
+        changed()
+    }
+    Section("BACKUP", c)
+    Note("SAVES LEARNED WORDS, MY WORDS, WORD PAIRS AND SHORTCUTS TO A FILE YOU CHOOSE, E.G. FOR A NEW PHONE. IMPORT ADDS A BACKUP TO WHAT IS THERE.", c)
+    Action("EXPORT", c) {
+        val day = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.ROOT).format(java.util.Date())
+        exportLauncher.launch("ev-keyboard-backup-$day.json")
+    }
+    Action("IMPORT", c) { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")) }
+    if (status.isNotEmpty()) Label(status, c, top = 8.dp)
+}
+
+private fun plural(n: Int, word: String) = if (n == 1) "1 $word" else "$n ${word}S"

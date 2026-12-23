@@ -68,6 +68,17 @@ class UserDictionary(private val file: File) {
 
     @Synchronized fun size() = counts.size
 
+    /** Copies of all counts and word pairs, for a backup. */
+    @Synchronized fun snapshot(): Pair<Map<String, Int>, Map<String, Int>> = HashMap(counts) to HashMap(pairs)
+
+    /** Merges a backup: each word or pair keeps the higher of both counts. */
+    @Synchronized fun merge(words: Map<String, Int>, wordPairs: Map<String, Int>) {
+        for ((k, v) in words) if (k.length in 2..40 && k.none { it.isWhitespace() }) counts[k] = maxOf(counts[k] ?: 0, v)
+        for ((k, v) in wordPairs) if (k.count { it == '\t' } == 1) pairs[k] = maxOf(pairs[k] ?: 0, v)
+        dirty = true
+        save()
+    }
+
     @Synchronized fun words(): List<String> = counts.filter { it.value >= KNOWN }.keys.sortedBy { it.lowercase() }
 
     /** Adds a word by hand: known (suggested) at once. */

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0 — 2026-12-23
+
+### Added
+- Typing in German and English at once: suggestions, autocorrect and swipe typing use both languages; a word of either language is never corrected. Setting TYPE IN BOTH LANGUAGES, on by default.
+- Passwords and other autofill data from the password manager as chips in the suggestion bar (Android 11+). Setting PASSWORDS AND AUTOFILL IN THE BAR.
+- Text editing panel (EDIT in the toolbar): arrows, line start and end, SELECT mode, select all, copy, cut, paste, undo.
+- Backup: export of learned words, MY WORDS, word pairs and shortcuts to a file of choice, and import that merges a backup.
+
+### Fixed
+- The keyboard no longer closes with an error when an app moves the cursor before the keyboard is shown (seen in Firefox).
+- An open panel such as EDIT stays open when the app restarts the field, for example after pasting.
+
 ## 0.1.1 — 2026-12-23
 
 ### Fixed

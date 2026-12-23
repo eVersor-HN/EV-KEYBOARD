@@ -3,6 +3,7 @@ package com.eversorhn.keyboard
 import android.content.ClipboardManager
 import android.content.Intent
 import android.inputmethodservice.InputMethodService
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.InputType
@@ -31,6 +32,9 @@ class EvKeyboardService : InputMethodService(), KeyboardView.Listener {
     private lateinit var root: FrameLayout
     private lateinit var kv: KeyboardView
     private var panel: ScrollPanel? = null
+    /** Inline autofill chips (Android 11+), laid over the suggestion bar while offered. */
+    private var inlineBar: android.widget.HorizontalScrollView? = null
+    private var inlineRow: android.widget.LinearLayout? = null
     private lateinit var clips: ClipHistory
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
@@ -87,6 +91,7 @@ class EvKeyboardService : InputMethodService(), KeyboardView.Listener {
             "light_theme" -> applyTheme()
             "languages" -> {
                 if (prefs.currentLanguage != language) loadEngine(prefs.currentLanguage)
+                otherLanguage()?.let { if (engines[it] == null) startLoad(it) }
                 if (kv.layout.isLetters) kv.layout = lettersLayout() else if (symbolsPage > 0) kv.layout = Layouts.symbols(symbolsPage, prefs.languages.size > 1)
                 updateSpaceLabel()
             }
@@ -97,6 +102,7 @@ class EvKeyboardService : InputMethodService(), KeyboardView.Listener {
                 if (key == "one_hand" && kv.suggestions.isEmpty()) showToolbar()
             }
             "suggestions", "autocorrect", "learn_words", "auto_capitalize" -> currentInputEditorInfo?.let { refreshFieldFlags(it) }
+            "bilingual" -> otherLanguage()?.let { if (engines[it] == null) startLoad(it) }
         }
     }
 
@@ -123,10 +129,24 @@ class EvKeyboardService : InputMethodService(), KeyboardView.Listener {
         super.onDestroy()
     }
 
+    private val loading = HashSet<String>()
+
     private fun loadEngine(lang: String) {
         language = lang
         engine = engines[lang]
-        if (engine != null) return
+        if (engine == null) startLoad(lang)
+        // Both languages at once: keep the other one ready as well.
+        otherLanguage()?.let { if (engines[it] == null) startLoad(it) }
+    }
+
+    /** The second enabled language when TYPE IN BOTH LANGUAGES is on, else null. */
+    private fun otherLanguage(): String? =
+        if (prefs.bilingual) prefs.languages.firstOrNull { it != language } else null
+
+    private val second: Engine? get() = otherLanguage()?.let { engines[it] }
+
+    private fun startLoad(lang: String) {
+        if (!loading.add(lang)) return
         worker.execute {
             val limit = Int.MAX_VALUE // the whole list: more words to correct to and to complete
             val dict = assets.open("dict_$lang.txt").use { Dictionary.load(it, limit) }
@@ -136,7 +156,9 @@ class EvKeyboardService : InputMethodService(), KeyboardView.Listener {
             val e = Engine(Suggester(dict, user), SwipeDecoder(dict, user), user, emoji)
             main.post {
                 engines[lang] = e
-                if (language == lang) { engine = e; if (::kv.isInitialized) e.suggester.geometry = kv.geometry }
+                loading.remove(lang)
+                if (::kv.isInitialized) e.suggester.geometry = kv.geometry
+                if (language == lang) engine = e
             }
         }
     }
@@ -147,6 +169,10 @@ class EvKeyboardService : InputMethodService(), KeyboardView.Listener {
         kv.listener = this
         root = FrameLayout(this)
         root.addView(kv, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        InlineAutofill.newBar(this).let { (bar, row) ->
+            inlineBar = bar; inlineRow = row
+            root.addView(bar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, kv.stripHeight))
+        }
         // Edge-to-edge: keep the keys above the navigation bar, fill the bar area with the background.
         root.setOnApplyWindowInsetsListener { v, insets ->
             val bottom = if (android.os.Build.VERSION.SDK_INT >= 30) insets.getInsets(WindowInsets.Type.navigationBars()).bottom
@@ -177,8 +203,8 @@ class EvKeyboardService : InputMethodService(), KeyboardView.Listener {
         // word that was being typed before.
         word.clear(); wordFromTap = false
         if (!restarting) { undoCorrection = null; swiped = null; autoSpace = false; prevWord = "" }
-        closePanel()
-        if (::kv.isInitialized) kv.resizeMode = false
+        // The same field restarting (e.g. after a paste) keeps an open panel such as EDIT.
+        if (!restarting) { closePanel(); hideInline(); if (::kv.isInitialized) kv.resizeMode = false }
         prefs.currentLanguage.let { if (it != language) loadEngine(it) }
         applyTheme()
 
@@ -206,7 +232,7 @@ class EvKeyboardService : InputMethodService(), KeyboardView.Listener {
         engine?.suggester?.geometry = kv.geometry
         updateSpaceLabel()
         showToolbar()
-        offerClip()
+        if (panel == null) offerClip()
         updateShift()
     }
 
@@ -304,6 +330,7 @@ class EvKeyboardService : InputMethodService(), KeyboardView.Listener {
         undoCorrection = null
         val isWordChar = text.all { it.isLetter() } || (text == "'" && word.isNotEmpty())
         if (isWordChar) {
+            hideInline()
             spaceAfterWord = false
             predicting = false
             clipOffer = null
@@ -467,7 +494,7 @@ class EvKeyboardService : InputMethodService(), KeyboardView.Listener {
         val written = pick ?: typed
         if (learnAllowed) engine?.let { e ->
             // A new word written as-is is remembered; from the second time on it is suggested.
-            if (pick == null && !e.suggester.isKnown(typed)) {
+            if (pick == null && !known(typed)) {
                 e.user.learn(typed)
                 if (e.user.contains(typed)) kv.flash("✓ LEARNED  $typed")
             }
@@ -498,7 +525,40 @@ class EvKeyboardService : InputMethodService(), KeyboardView.Listener {
     private fun autoPickFor(typed: String): String? {
         if (autoPick != null && shownFor == typed) return autoPick
         val e = engine ?: return null
-        return choosePick(typed, e.suggester.suggest(typed), e.suggester)
+        return choosePick(typed, mergedSuggest(e, typed) { false }, e.suggester)
+    }
+
+    /** Swipe words from both languages (the other one slightly behind), best first. */
+    private fun mergedSwipe(e: Engine, xs: FloatArray, ys: FloatArray, count: Int, geometry: KeyGeometry, cancelled: () -> Boolean): List<String> {
+        val a = e.swipe.decodeScored(xs, ys, count, geometry, isCancelled = cancelled)
+        val o = second ?: return a.map { it.first }
+        val b = o.swipe.decodeScored(xs, ys, count, geometry, isCancelled = cancelled).map { it.first to it.second + 0.15f }
+        return (a + b).sortedBy { it.second }.map { it.first }.distinctBy { it.lowercase() }.take(4)
+    }
+
+    /** True if [word] is a word of the current language or (both languages on) of the other one. */
+    private fun known(word: String): Boolean =
+        engine?.suggester?.isKnown(word) == true || second?.suggester?.isKnown(word) == true
+
+    /**
+     * Suggestions for [typed] from the current language and, with TYPE IN BOTH LANGUAGES, the
+     * other one: merged by score (the other language a little lower), best first. The typed text
+     * itself is listed only if it is a word in neither language.
+     */
+    private fun mergedSuggest(e: Engine, typed: String, cancelled: () -> Boolean): List<Candidate> {
+        val a = e.suggester.suggest(typed, isCancelled = cancelled)
+        val o = second ?: return a
+        o.suggester.geometry = e.suggester.geometry
+        val b = o.suggester.suggest(typed, isCancelled = cancelled)
+        val best = LinkedHashMap<String, Candidate>()
+        for (c in a + b.map { it.copy(score = it.score - 25f) }) {
+            if (c.kind == Candidate.Kind.TYPED) continue
+            val k = c.word.lowercase()
+            if ((best[k]?.score ?: Float.NEGATIVE_INFINITY) < c.score) best[k] = c
+        }
+        val merged = best.values.sortedByDescending { it.score }.toMutableList()
+        if (!known(typed)) { merged.removeAll { it.word == typed }; merged.add(0, Candidate(typed, -1f, Candidate.Kind.TYPED)) }
+        return merged.take(5)
     }
 
     private fun choosePick(typed: String, cands: List<Candidate>, s: Suggester): String? {
@@ -507,8 +567,8 @@ class EvKeyboardService : InputMethodService(), KeyboardView.Listener {
         val best = cands.firstOrNull { it.kind != Candidate.Kind.TYPED } ?: return null
         return when {
             // German nouns: "haus" → "Haus" when only the capitalised form exists.
-            best.kind == Candidate.Kind.EXACT && best.word != typed && !s.isKnown(typed) -> best.word
-            s.isKnown(typed) -> null
+            best.kind == Candidate.Kind.EXACT && best.word != typed && !known(typed) -> best.word
+            known(typed) -> null
             best.kind == Candidate.Kind.USER -> best.word
             // Replace only near-certain slips: about one wrong key (1.5 for long words). Words
             // further away stay suggestions, so new words can be written and learned.
@@ -526,7 +586,7 @@ class EvKeyboardService : InputMethodService(), KeyboardView.Listener {
         val gen = generation.incrementAndGet()
         worker.execute {
             if (gen != generation.get()) return@execute
-            val cands = e.suggester.suggest(typed) { gen != generation.get() }
+            val cands = mergedSuggest(e, typed) { gen != generation.get() }
             val pick = if (autocorrectAllowed) choosePick(typed, cands, e.suggester) else null
             main.post {
                 if (gen != generation.get() || word.toString() != typed) return@post
@@ -610,7 +670,7 @@ class EvKeyboardService : InputMethodService(), KeyboardView.Listener {
         val next = ic.getTextAfterCursor(1, 0)?.toString() ?: ""
         if (!(tapped && next.isNotEmpty() && next[0].isWhitespace())) ic.commitText(" ", 1)
         engine?.let { e ->
-            if (learnAllowed && (explicitTyped || !e.suggester.isKnown(choice))) {
+            if (learnAllowed && (explicitTyped || !known(choice))) {
                 e.user.learn(choice, weight = 2)
                 kv.flash("✓ SAVED  $choice")
             }
@@ -643,7 +703,8 @@ class EvKeyboardService : InputMethodService(), KeyboardView.Listener {
         val gen = generation.get()
         worker.execute {
             val list = if (typed.isEmpty()) e.suggester.predict(prevWord, prevWord.isEmpty(), 40)
-            else (if (prefs.emojiSuggestions) e.emoji.lookup(typed) else emptyList()) + e.suggester.suggest(typed, 40).map { it.word }
+            else ((if (prefs.emojiSuggestions) e.emoji.lookup(typed) else emptyList()) + e.suggester.suggest(typed, 40).map { it.word } +
+                (second?.suggester?.suggest(typed, 20)?.map { it.word } ?: emptyList())).distinctBy { it.lowercase() }
             main.post {
                 if (gen != generation.get() || word.toString() != typed) return@post
                 openPanel(SuggestionPanel(this, prefs, fonts, list).also { p ->
@@ -677,7 +738,7 @@ class EvKeyboardService : InputMethodService(), KeyboardView.Listener {
         autoPick = null
         shownFor = ""
         kv.setSuggestions(emptyList(), -1)
-        kv.toolbar = listOf("clip" to "CLIP", "emoji" to "EMOJI", "resize" to "SIZE", "one_hand" to "1-HAND", "settings" to "SETTINGS", "hide" to "HIDE")
+        kv.toolbar = listOf("clip" to "CLIP", "emoji" to "EMOJI", "edit" to "EDIT", "resize" to "SIZE", "one_hand" to "1-HAND", "settings" to "SETTINGS", "hide" to "HIDE")
         kv.activeTools = buildSet { if (prefs.oneHand != 0) add("one_hand"); if (kv.resizeMode) add("resize") }
     }
 
@@ -713,7 +774,7 @@ class EvKeyboardService : InputMethodService(), KeyboardView.Listener {
         val gen = generation.incrementAndGet()
         val caps = kv.shift
         worker.execute {
-            val words = e.swipe.decode(xs, ys, count, geometry) { gen != generation.get() }
+            val words = mergedSwipe(e, xs, ys, count, geometry) { gen != generation.get() }
             main.post {
                 if (gen != generation.get() || words.isEmpty()) return@post
                 markEdit()
@@ -775,11 +836,43 @@ class EvKeyboardService : InputMethodService(), KeyboardView.Listener {
             "resize" -> { closePanel(); kv.resizeMode = true; showToolbar() }
             "resize_done" -> showToolbar()
             "show_tools" -> showToolbar()
+            "edit" -> openPanel(EditPanel(this, prefs, fonts).also { p -> p.onAction = { a -> editAction(p, a) } })
             "more" -> openMore()
         }
     }
 
     private val emojiGroups by lazy { EmojiPanel.loadGroups(this) }
+
+    /** EDIT panel actions. With SELECT on, the arrows and line keys extend the selection. */
+    private fun editAction(p: EditPanel, action: String) {
+        markEdit()
+        val ic = currentInputConnection ?: return
+        if (word.isNotEmpty()) { ic.finishComposingText(); word.clear() }
+        fun key(code: Int) {
+            val meta = if (p.selecting) KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON else 0
+            val now = android.os.SystemClock.uptimeMillis()
+            ic.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0, meta))
+            ic.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0, meta))
+        }
+        when (action) {
+            "left" -> key(KeyEvent.KEYCODE_DPAD_LEFT)
+            "right" -> key(KeyEvent.KEYCODE_DPAD_RIGHT)
+            "up" -> key(KeyEvent.KEYCODE_DPAD_UP)
+            "down" -> key(KeyEvent.KEYCODE_DPAD_DOWN)
+            "home" -> key(KeyEvent.KEYCODE_MOVE_HOME)
+            "end" -> key(KeyEvent.KEYCODE_MOVE_END)
+            "select" -> p.selecting = !p.selecting
+            "all" -> ic.performContextMenuAction(android.R.id.selectAll)
+            "copy" -> { ic.performContextMenuAction(android.R.id.copy); kv.flash("✓ COPIED") }
+            "cut" -> ic.performContextMenuAction(android.R.id.cut)
+            "paste" -> ic.performContextMenuAction(android.R.id.paste)
+            "undo" -> {
+                val now = android.os.SystemClock.uptimeMillis()
+                ic.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_Z, 0, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON))
+                ic.sendKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_Z, 0, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON))
+            }
+        }
+    }
 
     private fun pasteClip(text: String) {
         markEdit()
@@ -858,6 +951,7 @@ class EvKeyboardService : InputMethodService(), KeyboardView.Listener {
     override fun onUpdateSelection(oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int, candidatesStart: Int, candidatesEnd: Int) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
         selEnd = newSelEnd
+        if (!::kv.isInitialized) return
         // Cursor moved away from the word being typed (tap elsewhere): finish it unchanged.
         if (word.isNotEmpty() && (candidatesStart == -1 || newSelStart != candidatesEnd || newSelEnd != candidatesEnd)) {
             word.clear()
@@ -888,7 +982,9 @@ class EvKeyboardService : InputMethodService(), KeyboardView.Listener {
     }
 
     private fun updateShift() {
-        if (kv.shift == 2) return
+        // Android can report selection changes before the keyboard view exists (field focused,
+        // keyboard not shown yet).
+        if (!::kv.isInitialized || kv.shift == 2) return
         val ic = currentInputConnection
         val info = currentInputEditorInfo
         val caps = autoCapAllowed && ic != null && info != null && info.inputType != InputType.TYPE_NULL &&
@@ -897,4 +993,23 @@ class EvKeyboardService : InputMethodService(), KeyboardView.Listener {
     }
 
     override fun onEvaluateFullscreenMode() = false
+
+    // ---- inline autofill (Android 11+) ----
+    override fun onCreateInlineSuggestionsRequest(uiExtras: Bundle): android.view.inputmethod.InlineSuggestionsRequest? {
+        if (android.os.Build.VERSION.SDK_INT < 30 || !prefs.inlineAutofill || !::kv.isInitialized) return null
+        return InlineAutofill.request(this, kv.palette, kv.stripHeight)
+    }
+
+    override fun onInlineSuggestionsResponse(response: android.view.inputmethod.InlineSuggestionsResponse): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < 30) return false
+        if (!::kv.isInitialized) return false
+        val bar = inlineBar ?: return false
+        val row = inlineRow ?: return false
+        bar.setBackgroundColor(kv.palette.bg)
+        InlineAutofill.show(this, response, row, kv.stripHeight) { n -> bar.visibility = if (n > 0 && word.isEmpty()) View.VISIBLE else View.GONE }
+        return true
+    }
+
+    /** Typing hides the autofill chips (they come back with the next field). */
+    private fun hideInline() { inlineBar?.visibility = View.GONE }
 }

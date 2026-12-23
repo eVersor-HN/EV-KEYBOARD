@@ -2,7 +2,7 @@
 
 ## Android libraries
 
-- AndroidX Core, Activity — Apache License 2.0.
+- AndroidX Core, Activity, Autofill — Apache License 2.0.
 - Jetpack Compose (UI, Foundation, Material 3) — Apache License 2.0.
 - Kotlin standard library — Apache License 2.0.
 

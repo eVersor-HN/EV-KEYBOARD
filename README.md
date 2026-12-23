@@ -1,8 +1,8 @@
 # EV-KEYBOARD
 
-Keyboard for Android. Swipe typing, offline word suggestions and autocorrect (German, English), emoji suggestions, clipboard history. Offline, no account, no telemetry. GPL-3.0.
+Keyboard for Android. Swipe typing, offline word suggestions and autocorrect in German and English at once, emoji suggestions, clipboard history, autofill chips. Offline, no account, no telemetry. GPL-3.0.
 
-Version 0.1.1 · Android 8.0+ · GPL-3.0 · active
+Version 0.2.0 · Android 8.0+ · GPL-3.0 · active
 
 ![](docs/screenshot.png)
 
@@ -10,7 +10,7 @@ Version 0.1.1 · Android 8.0+ · GPL-3.0 · active
 
 [Latest release](https://github.com/eVersor-HN/EV-KEYBOARD/releases/latest)
 
-1. Download `EV-KEYBOARD-0.1.1.apk` and install it. Installation from the browser must be allowed once.
+1. Download `EV-KEYBOARD-0.2.0.apk` and install it. Installation from the browser must be allowed once.
 2. Open EV-KEYBOARD. Tap 1 ENABLE EV-KEYBOARD, switch EV-KEYBOARD on with the switch on the right and confirm both notes with OK.
 3. Tap 2 SELECT AS INPUT METHOD and pick EV-KEYBOARD.
 4. Updating: install the new APK over the old one. Learned words and settings are kept.
@@ -18,13 +18,13 @@ Version 0.1.1 · Android 8.0+ · GPL-3.0 · active
 ## Verify
 
 ```
-0066f563ac4b4c41218abc07586accf3e9d2d5c1f85465c0872edfa276a07adf  EV-KEYBOARD-0.1.1.apk
+5aa825ac06b36b30622a201ec725c9b644b00ce35b141925bc0a7699ac734caf  EV-KEYBOARD-0.2.0.apk
 ```
 
 ```
-Windows: Get-FileHash .\EV-KEYBOARD-0.1.1.apk -Algorithm SHA256
-Linux:   sha256sum EV-KEYBOARD-0.1.1.apk
-macOS:   shasum -a 256 EV-KEYBOARD-0.1.1.apk
+Windows: Get-FileHash .\EV-KEYBOARD-0.2.0.apk -Algorithm SHA256
+Linux:   sha256sum EV-KEYBOARD-0.2.0.apk
+macOS:   shasum -a 256 EV-KEYBOARD-0.2.0.apk
 ```
 
 The hash must match. Reference: release notes and SHA256SUMS.txt.
@@ -32,7 +32,8 @@ The hash must match. Reference: release notes and SHA256SUMS.txt.
 ## Features
 
 ### Typing
-- German QWERTZ (umlaut keys optional) and English QWERTY; switch with LANG or Android's input method list.
+- German QWERTZ (umlaut keys optional) and English QWERTY; switch the layout with LANG or Android's input method list.
+- German and English at once: suggestions, autocorrect and swipe typing use both languages; a word of either language is never corrected.
 - Symbol pages, number pad and phone pad depending on the field. E-mail fields get an @ key, web address fields a / key.
 - Long press for alternatives (é, ß, €, digits). Caps lock by double tap on SHIFT.
 - Auto capitalisation, double space types a period, punctuation moves in front of an automatic space.
@@ -51,10 +52,17 @@ The hash must match. Reference: release notes and SHA256SUMS.txt.
 - Tap the typed word in quotes to save it at once; long press a learned suggestion to remove it.
 - Word pairs are learned for next-word suggestions.
 - MY WORDS in settings: view, add and remove words per language. Text shortcuts, for example mfg → Mit freundlichen Grüßen.
+- Backup: export learned words, MY WORDS, word pairs and shortcuts to a file of choice; import merges a backup.
 
 ### Swipe typing
 - Swipe across the letters; the bar shows the recognised word while the finger moves.
 - Alternatives in the bar; DELETE removes a swiped word as a whole.
+
+### Editing
+- EDIT panel: arrows, line start and end, SELECT mode (arrows extend the selection), select all, copy, cut, paste, undo.
+
+### Autofill
+- Logins, addresses and cards from the password manager as chips in the suggestion bar (Android 11+). The system draws the chips; the keyboard does not see their content.
 
 ### Clipboard and emoji
 - Clipboard history with the last 30 copies; long press pins an entry.
@@ -70,7 +78,7 @@ The hash must match. Reference: release notes and SHA256SUMS.txt.
 ## Requirements
 
 - Android 8.0 (API 26) or newer.
-- About 105 MB of memory while the keyboard is in use (German word list loaded).
+- About 175 MB of memory while the keyboard is in use with both languages (about 105 MB with one).
 
 ## Privacy
 
@@ -79,15 +87,17 @@ The hash must match. Reference: release notes and SHA256SUMS.txt.
 - Password fields and fields marked incognito: no suggestions, nothing learned. Clips marked sensitive by the source app (Android 13+) are never recorded.
 - Storage, in the app's private storage only: learned and added words, word pairs, shortcuts, pinned clipboard entries, settings. Unpinned clipboard entries stay in memory for one hour and are not stored.
 - CLEAR LEARNED WORDS and DELETE PINNED ENTRIES in settings remove the stored data.
+- Backup files are written only where the user chooses, through Android's file picker.
 
 ## Limitations
 
 - Languages: German and English only.
 - Swipe typing works on letters only, not on symbols or digits.
 - Next-word suggestions start with frequent words and improve only from the user's own writing; there is no built-in language model.
-- No voice input, no handwriting, no cloud backup or export of learned words.
+- No voice input, no handwriting, no cloud backup; backups are files the user moves.
 - Emoji the system font cannot draw are hidden.
 - Clipboard history records copies only while the keyboard runs; a copy made while it is stopped is picked up the next time a field opens.
+- Autofill chips appear only for apps that ask Android's autofill service; browsers that fill logins themselves show their own menu.
 
 ## Build
 

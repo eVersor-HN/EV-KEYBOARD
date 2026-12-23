@@ -33,6 +33,10 @@ class Prefs(context: Context) {
     var clipboardHistory by bool("clipboard_history", true)
     var learnWords by bool("learn_words", true)
     var emojiSuggestions by bool("emoji_suggestions", true)
+    /** Suggestions, autocorrect and swipe typing use both enabled languages at once. */
+    var bilingual by bool("bilingual", true)
+    /** Logins and other autofill data from the password manager as chips in the bar (Android 11+). */
+    var inlineAutofill by bool("inline_autofill", true)
     var lightTheme by bool("light_theme", false)
     /** 70..140 % of the default keyboard height. */
     var heightPercent by int("height_percent", 100)

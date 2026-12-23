@@ -16,7 +16,11 @@ import kotlin.math.sqrt
  */
 class SwipeDecoder(private val dict: Dictionary, private val user: UserDictionary) {
 
-    fun decode(xs: FloatArray, ys: FloatArray, count: Int, geo: KeyGeometry, limit: Int = 4, isCancelled: () -> Boolean = { false }): List<String> {
+    fun decode(xs: FloatArray, ys: FloatArray, count: Int, geo: KeyGeometry, limit: Int = 4, isCancelled: () -> Boolean = { false }): List<String> =
+        decodeScored(xs, ys, count, geo, limit, isCancelled).map { it.first }
+
+    /** Like [decode], with each word's score (lower is better) for merging two languages. */
+    fun decodeScored(xs: FloatArray, ys: FloatArray, count: Int, geo: KeyGeometry, limit: Int = 4, isCancelled: () -> Boolean = { false }): List<Pair<String, Float>> {
         if (count < 2) return emptyList()
         val kw = geo.keyWidth
         val trace = resample(xs, ys, count, N)
@@ -67,7 +71,7 @@ class SwipeDecoder(private val dict: Dictionary, private val user: UserDictionar
         }
         for ((w, c) in user.withPrefix("")) score(w, w.lowercase(), 150 + c * 10)
 
-        return hits.sortedBy { it.score }.map { it.word }.distinct().take(limit)
+        return hits.sortedBy { it.score }.distinctBy { it.word }.take(limit).map { it.word to it.score }
     }
 
     private fun keysNear(geo: KeyGeometry, x: Float, y: Float, radius: Float): Set<Char> =
