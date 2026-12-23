@@ -12,7 +12,7 @@
 
 ## Emoji data
 
-- Emoji list from Unicode `emoji-test.txt` 15.1 and emoji keywords from Unicode CLDR annotations (German, English) — Copyright Unicode, Inc. Unicode License v3. Converted by `tools/build_emoji.py` and `tools/build_emoji_keywords.py`.
+- Emoji list from Unicode `emoji-test.txt` 15.1 and emoji keywords from Unicode CLDR annotations (German, English) — Copyright Unicode, Inc. Unicode License v3. Converted by `tools/build_emoji.py`, `tools/build_emoji_tones.py` and `tools/build_emoji_keywords.py`.
 
 ## Fonts
 
