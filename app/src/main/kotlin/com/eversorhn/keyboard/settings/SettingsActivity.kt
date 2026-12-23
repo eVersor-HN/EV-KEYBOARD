@@ -59,11 +59,32 @@ import com.eversorhn.keyboard.R
 import java.io.File
 
 class SettingsActivity : ComponentActivity() {
+    /** Bumped whenever the keyboard's enabled/selected state may have changed. */
+    internal val setupTick = androidx.compose.runtime.mutableIntStateOf(0)
+
+    // Android's input method picker is a small dialog that doesn't pause this screen, so the setup
+    // status is also refreshed when the system settings change and when the window regains focus.
+    private val imeObserver = object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) { setupTick.intValue++ }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val prefs = Prefs(this)
+        contentResolver.registerContentObserver(Settings.Secure.getUriFor(Settings.Secure.DEFAULT_INPUT_METHOD), false, imeObserver)
+        contentResolver.registerContentObserver(Settings.Secure.getUriFor(Settings.Secure.ENABLED_INPUT_METHODS), false, imeObserver)
         setContent { SettingsScreen(prefs) }
+    }
+
+    override fun onDestroy() {
+        contentResolver.unregisterContentObserver(imeObserver)
+        super.onDestroy()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) setupTick.intValue++
     }
 
     internal fun isEnabled(): Boolean {
@@ -113,6 +134,7 @@ private fun SettingsScreen(prefs: Prefs) {
         onDispose { owner.lifecycle.removeObserver(obs) }
     }
     @Suppress("UNUSED_EXPRESSION") tick
+    @Suppress("UNUSED_EXPRESSION") activity.setupTick.intValue
     val c = Colors(if (prefs.lightTheme) Palette.LIGHT else Palette.DARK)
     // Status bar icons dark on the light theme, light on the dark one.
     val light = prefs.lightTheme
@@ -136,6 +158,7 @@ private fun SettingsScreen(prefs: Prefs) {
 
         Section("SETUP", c)
         StepRow("1  ENABLE EV-KEYBOARD", enabled, c) { activity.openEnable() }
+        if (!enabled) Note("SWITCH ON EV-KEYBOARD WITH THE SWITCH ON THE RIGHT (TAPPING THE NAME ONLY OPENS THESE SETTINGS). ANDROID THEN SHOWS TWO NOTES: CONFIRM BOTH WITH OK.", c)
         StepRow("2  SELECT AS INPUT METHOD", selected, c) { activity.openPicker() }
         var test by remember { mutableStateOf("") }
         Box(Modifier.fillMaxWidth().padding(top = 8.dp).border(1.dp, c.line).background(c.surface).padding(12.dp)) {

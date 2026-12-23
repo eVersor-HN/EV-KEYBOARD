@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 — 2026-12-23
+
+### Fixed
+- Setup step 2 now shows DONE as soon as EV-KEYBOARD is picked in Android's input method list; before, it stayed on OPEN until the app was reopened.
+- Setup step 1 explains that the switch on the right enables the keyboard and that Android asks twice.
+
 ## 0.1.0 — 2026-12-22
 
 ### Added

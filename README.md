@@ -2,7 +2,7 @@
 
 Keyboard for Android. Swipe typing, offline word suggestions and autocorrect (German, English), emoji suggestions, clipboard history. Offline, no account, no telemetry. GPL-3.0.
 
-Version 0.1.0 · Android 8.0+ · GPL-3.0 · active
+Version 0.1.1 · Android 8.0+ · GPL-3.0 · active
 
 ![](docs/screenshot.png)
 
@@ -10,20 +10,21 @@ Version 0.1.0 · Android 8.0+ · GPL-3.0 · active
 
 [Latest release](https://github.com/eVersor-HN/EV-KEYBOARD/releases/latest)
 
-1. Download `EV-KEYBOARD-0.1.0.apk` and install it. Installation from the browser must be allowed once.
-2. Open EV-KEYBOARD. Tap 1 ENABLE EV-KEYBOARD and switch it on, then 2 SELECT AS INPUT METHOD.
-3. Updating: install the new APK over the old one. Learned words and settings are kept.
+1. Download `EV-KEYBOARD-0.1.1.apk` and install it. Installation from the browser must be allowed once.
+2. Open EV-KEYBOARD. Tap 1 ENABLE EV-KEYBOARD, switch EV-KEYBOARD on with the switch on the right and confirm both notes with OK.
+3. Tap 2 SELECT AS INPUT METHOD and pick EV-KEYBOARD.
+4. Updating: install the new APK over the old one. Learned words and settings are kept.
 
 ## Verify
 
 ```
-443a223d3b23d14a68f7d8d9df41720210893133f8e89adf9497ac9a996381ec  EV-KEYBOARD-0.1.0.apk
+0066f563ac4b4c41218abc07586accf3e9d2d5c1f85465c0872edfa276a07adf  EV-KEYBOARD-0.1.1.apk
 ```
 
 ```
-Windows: Get-FileHash .\EV-KEYBOARD-0.1.0.apk -Algorithm SHA256
-Linux:   sha256sum EV-KEYBOARD-0.1.0.apk
-macOS:   shasum -a 256 EV-KEYBOARD-0.1.0.apk
+Windows: Get-FileHash .\EV-KEYBOARD-0.1.1.apk -Algorithm SHA256
+Linux:   sha256sum EV-KEYBOARD-0.1.1.apk
+macOS:   shasum -a 256 EV-KEYBOARD-0.1.1.apk
 ```
 
 The hash must match. Reference: release notes and SHA256SUMS.txt.
